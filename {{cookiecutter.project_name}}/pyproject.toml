@@ -35,11 +35,11 @@ optional = true
 
 [tool.poetry.group.docs.dependencies]
 {%- if cookiecutter.include_jupyter_in_doc -%}
-myst-nb = "^1.1"
+myst-nb = "^1.2"
 {%- endif %}
 sphinx_rtd_theme = ">=3"
 sphinx-last-updated-by-git = "^0.3"
-sphinx = ">=8.1"
+sphinx = ">=8.2"
 {%- endif %}
 {%- if cookiecutter.include_pytest -%}
 [tool.poetry.group.testing]

@@ -18,7 +18,7 @@
 # -- Project information -----------------------------------------------------
 
 project = "{{ cookiecutter.project_name }}"
-copyright = u"2024, 广州易风通讯科技股份有限公司"
+copyright = u"2025, 广州易风通讯科技股份有限公司"
 author = "{{ cookiecutter.author_name }}"
 
 
