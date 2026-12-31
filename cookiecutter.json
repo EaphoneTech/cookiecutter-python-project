@@ -6,6 +6,7 @@
     "author_name": "Author Name",
     "author_email": "name@gmail.com",
     "require_private_repo": true,
+    "package_manager": ["poetry", "uv"],
     "install_as_package": true,
     "use_inproject_venv": true,
     "include_sphinx": false,
@@ -14,7 +15,7 @@
     "include_git_cliff": false,
     "enable_pre_commit": true,
     "enforce_conventional_commits": false,
-    "setup_ci": false,
+    "ci_provider": ["none", "cnb", "github"],
     "_copy_without_render": [
         "cliff.toml"
     ],
@@ -23,14 +24,15 @@
         "project_package": "项目的包名 (在引用关系中会附加在 eaphone. 之后)",
         "project_full_package": "项目的完整名称 (用于 pypi)",
         "require_private_repo": "是否依赖易风的私有 pypi 仓库中的包?",
+        "package_manager": "包管理工具 (poetry / uv)?",
         "install_as_package": "项目本身是否作为包进行管理 (反之表示是纯脚本, 不被其他项目引用) ?",
-        "use_inproject_venv": "是否在项目中建立 .venv 环境?",
+        "use_inproject_venv": "是否在项目中建立 .venv 环境 (仅 poetry)?",
         "include_sphinx": "是否需要配置 sphinx 文档?",
         "include_jupyter_in_doc": "在 sphinx 文档中是否包含 jupyter nootbook?",
         "include_pytest": "是否需要配置 pytest 测试?",
         "include_git_cliff": "是否需要配置 git_cliff 用于生成 changelog ?",
         "enable_pre_commit": "是否需要启用 pre-commit ?",
         "enforce_conventional_commits": "是否需要强制启用 conventional commits 检查?",
-        "setup_ci": "是否要配置 CI 用的 .cnb.yml?"
+        "ci_provider": "CI 提供商 (none / cnb / github)?"
     }
 }

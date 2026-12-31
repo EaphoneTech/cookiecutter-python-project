@@ -13,10 +13,12 @@ repos:
       - id: end-of-file-fixer
       - id: mixed-line-ending
       - id: trailing-whitespace
+{%- if cookiecutter.package_manager == "poetry" %}
   - repo: https://cnb.cool/xinxiangsui/github/poetry.git
     rev: 2.5.1
     hooks:
       - id: poetry-check
+{%- endif %}
   - repo: https://cnb.cool/xinxiangsui/github/ruff-pre-commit.git
     rev: v0.17.5
     hooks:

@@ -71,7 +71,14 @@ def test_generated_files_are_clean_and_parseable(
 
 
 @pytest.mark.skipif(shutil.which("poetry") is None, reason="poetry is not installed")
-@pytest.mark.parametrize("profile", list(helpers.PROFILES))
+@pytest.mark.parametrize(
+    "profile",
+    [
+        name
+        for name, overrides in helpers.PROFILES.items()
+        if helpers.build_context(overrides)["package_manager"] == "poetry"
+    ],
+)
 def test_poetry_check_passes(
     generated_projects: dict[str, GeneratedProject], profile: str
 ) -> None:

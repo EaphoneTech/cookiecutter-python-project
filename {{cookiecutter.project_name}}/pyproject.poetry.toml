@@ -1,0 +1,83 @@
+[project]
+name = "{{ cookiecutter.project_full_package }}"
+version = "0.0.1"
+description = "{{ cookiecutter.project_description }}"
+readme = "README.md"
+requires-python = ">=3.12, <3.15"
+authors = [{ name = "{{ cookiecutter.author_name }}", email = "{{ cookiecutter.author_email }}" }]
+dynamic = ["dependencies"]
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+{%- if cookiecutter.install_as_package %}
+packages = [{ include = "eaphone" }]
+{%- else %}
+package-mode = false
+{%- endif %}
+
+[tool.poetry.dependencies]
+structlog = ">=25"
+{%- if cookiecutter.ci_provider != "none" %}
+
+[tool.poetry.group.dev]
+optional = true
+
+[tool.poetry.group.dev.dependencies]
+{%- endif %}
+{%- if cookiecutter.include_sphinx %}
+
+[tool.poetry.group.docs]
+optional = true
+
+[tool.poetry.group.docs.dependencies]
+{%- if cookiecutter.include_jupyter_in_doc %}
+myst-nb = ">=1.4"
+{%- endif %}
+sphinx_rtd_theme = ">=3"
+sphinx-last-updated-by-git = "*"
+sphinx = ">=9"
+{%- endif %}
+{%- if cookiecutter.include_pytest %}
+
+[tool.poetry.group.testing]
+optional = true
+
+[tool.poetry.group.testing.dependencies]
+pytest = ">=9"
+pytest-cov = ">=7"
+{%- endif %}
+
+[[tool.poetry.source]]
+name = "aliyun-mirror"
+url = "https://mirrors.aliyun.com/pypi/simple/"
+priority = "primary"
+
+[[tool.poetry.source]]
+name = "eaphone-protected"
+url = "https://pypi.cnb.cool/xinxiangsui/python-projects/pypi-protected/-/packages/simple"
+priority = "supplemental"
+
+[tool.ruff.lint]
+ignore = ["F821", "E501"]
+select = [
+    "E",    # pycodestyle
+    "F",    # Pyflakes
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "SIM",  # flake8-simplify
+    "I",    # isort
+    "NPY",  # numpy specific rules
+    "PERF", # perflint
+    "RUF",  # ruff specific rules
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["eaphone"]
+{%- if cookiecutter.include_pytest %}
+
+[tool.pytest.ini_options]
+addopts = "-ra --cov=eaphone.{{ cookiecutter.project_package }} --cov-report=xml --cov-report=html:htmlcov --cov-report=term --junitxml=reports/test-result.xml"
+{%- endif %}

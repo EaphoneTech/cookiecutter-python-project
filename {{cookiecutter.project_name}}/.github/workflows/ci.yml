@@ -1,0 +1,110 @@
+{%- set package_manager = cookiecutter.package_manager -%}
+{%- set build_groups = [] -%}
+{%- if package_manager == "poetry" -%}
+{%- set build_groups = build_groups + ["dev"] -%}
+{%- endif -%}
+{%- if cookiecutter.include_pytest -%}
+{%- set build_groups = build_groups + ["testing"] -%}
+{%- endif -%}
+{%- if cookiecutter.include_sphinx -%}
+{%- set build_groups = build_groups + ["docs"] -%}
+{%- endif -%}
+{%- set deploy_groups = [] -%}
+{%- if package_manager == "poetry" -%}
+{%- set deploy_groups = deploy_groups + ["dev"] -%}
+{%- endif -%}
+{%- if cookiecutter.include_sphinx -%}
+{%- set deploy_groups = deploy_groups + ["docs"] -%}
+{%- endif -%}
+name: CI
+
+on:
+  push:
+    branches:
+      - develop
+    tags:
+      - "build/*"
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+{%- if package_manager == "poetry" %}
+      - name: 安装 Poetry
+        run: pip install poetry==2.5.4
+{%- else %}
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+{%- endif %}
+      - name: 安装依赖项
+        run: {% if package_manager == "uv" %}uv sync{% for group in build_groups %} --group {{ group }}{% endfor %}{% else %}poetry install --with {{ build_groups | join(",") }}{% endif %}
+        env:
+{%- if package_manager == "uv" %}
+          UV_INDEX_EAPHONE_PROTECTED_USERNAME: cnb
+          UV_INDEX_EAPHONE_PROTECTED_PASSWORD: {% raw %}${{ secrets.CNB_TOKEN }}{% endraw %}
+{%- else %}
+          POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
+          POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: {% raw %}${{ secrets.CNB_TOKEN }}{% endraw %}
+{%- endif %}
+{%- if cookiecutter.install_as_package %}
+      - name: 编译 package
+        run: {% if package_manager == "uv" %}uv build --wheel{% else %}poetry build --format wheel{% endif %}
+{%- endif %}
+{%- if cookiecutter.include_pytest %}
+      - name: 单元测试
+        run: {% if package_manager == "uv" %}uv run pytest{% else %}poetry run pytest{% endif %}
+{%- endif %}
+{%- if cookiecutter.include_sphinx %}
+      - name: 编译文档
+        run: cd docs && {% if package_manager == "uv" %}uv run{% else %}poetry run{% endif %} sphinx-build -M html source build
+{%- endif %}
+{%- if cookiecutter.install_as_package %}
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/build/')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+{%- if package_manager == "poetry" %}
+      - name: 安装 Poetry
+        run: pip install poetry==2.5.4
+{%- else %}
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+{%- endif %}
+      - name: 安装依赖项
+        run: {% if package_manager == "uv" %}uv sync{% for group in deploy_groups %} --group {{ group }}{% endfor %}{% else %}poetry install --with {{ deploy_groups | join(",") }}{% endif %}
+        env:
+{%- if package_manager == "uv" %}
+          UV_INDEX_EAPHONE_PROTECTED_USERNAME: cnb
+          UV_INDEX_EAPHONE_PROTECTED_PASSWORD: {% raw %}${{ secrets.CNB_TOKEN }}{% endraw %}
+{%- else %}
+          POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
+          POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: {% raw %}${{ secrets.CNB_TOKEN }}{% endraw %}
+{%- endif %}
+      - name: 编译 package
+        run: {% if package_manager == "uv" %}uv build --wheel{% else %}poetry build --format wheel{% endif %}
+      - name: 发布制品
+{%- if package_manager == "uv" %}
+        run: uv publish --index eaphone-protected
+        env:
+          UV_PUBLISH_USERNAME: cnb
+          UV_PUBLISH_PASSWORD: {% raw %}${{ secrets.CNB_TOKEN }}{% endraw %}
+{%- else %}
+        run: poetry publish --repository eaphone-protected --username cnb --ansi
+        env:
+          POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
+          POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: {% raw %}${{ secrets.CNB_TOKEN }}{% endraw %}
+{%- endif %}
+{%- endif %}

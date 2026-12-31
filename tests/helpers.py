@@ -39,10 +39,39 @@ def boolean_keys() -> list[str]:
     ]
 
 
-def combinations_for(keys: list[str] | tuple[str, ...]) -> tuple[dict[str, bool], ...]:
+def choice_keys() -> list[str]:
+    cfg = load_raw_config()
+    return [
+        key
+        for key, value in cfg.items()
+        if not key.startswith("_") and isinstance(value, list)
+    ]
+
+
+def switch_keys() -> list[str]:
+    cfg = load_raw_config()
+    return [
+        key
+        for key, value in cfg.items()
+        if not key.startswith("_") and isinstance(value, (bool, list))
+    ]
+
+
+def values_for(key: str) -> tuple[Any, ...]:
+    raw = load_raw_config()[key]
+    if isinstance(raw, bool):
+        return (False, True)
+    if isinstance(raw, list):
+        return tuple(raw)
+    raise KeyError(f"{key} is not a boolean or choice switch")
+
+
+def combinations_for(
+    keys: list[str] | tuple[str, ...],
+) -> tuple[dict[str, Any], ...]:
     return tuple(
         dict(zip(keys, values))
-        for values in itertools.product((False, True), repeat=len(keys))
+        for values in itertools.product(*(values_for(key) for key in keys))
     )
 
 
@@ -59,6 +88,8 @@ def build_context(overrides: dict[str, Any] | None = None) -> dict[str, Any]:
             ctx[key] = overrides[key]
         elif isinstance(raw, str) and "{{" in raw:
             ctx[key] = env.from_string(raw).render(cookiecutter=ctx)
+        elif isinstance(raw, list):
+            ctx[key] = raw[0]
         else:
             ctx[key] = raw
     return ctx
@@ -120,10 +151,10 @@ def template_files() -> tuple[TemplateFile, ...]:
 
 
 @lru_cache(maxsize=1)
-def file_boolean_dependencies() -> dict[str, tuple[str, ...]]:
-    """Map each rendered template path to the boolean switches it depends on."""
+def file_switch_dependencies() -> dict[str, tuple[str, ...]]:
+    """Map each rendered template path to the boolean/choice switches it depends on."""
     env = make_env()
-    bool_keys = boolean_keys()
+    all_keys = switch_keys()
     context = build_context()
     deps: dict[str, tuple[str, ...]] = {}
     for tf in template_files():
@@ -134,25 +165,25 @@ def file_boolean_dependencies() -> dict[str, tuple[str, ...]]:
         used: set[str] = set()
         for source in sources:
             used |= _referenced_cookiecutter_keys(env, source)
-        deps[relpath] = tuple(key for key in bool_keys if key in used)
+        deps[relpath] = tuple(key for key in all_keys if key in used)
     return deps
 
 
 @lru_cache(maxsize=1)
-def file_dependency_combinations() -> tuple[tuple[str, dict[str, bool]], ...]:
+def file_dependency_combinations() -> tuple[tuple[str, dict[str, Any]], ...]:
     """All (file, switch combination) pairs needed to cover every branch."""
-    entries: list[tuple[str, dict[str, bool]]] = []
-    for relpath, deps in file_boolean_dependencies().items():
+    entries: list[tuple[str, dict[str, Any]]] = []
+    for relpath, deps in file_switch_dependencies().items():
         for combo in combinations_for(deps):
             entries.append((relpath, combo))
     return tuple(entries)
 
 
 @lru_cache(maxsize=1)
-def hook_boolean_dependencies() -> tuple[str, ...]:
+def hook_switch_dependencies() -> tuple[str, ...]:
     env = make_env()
     used = _referenced_cookiecutter_keys(env, HOOK_PATH.read_text(encoding="utf-8"))
-    return tuple(key for key in boolean_keys() if key in used)
+    return tuple(key for key in switch_keys() if key in used)
 
 
 @lru_cache(maxsize=1)
@@ -208,23 +239,34 @@ def render_template_tree(context: dict[str, Any]) -> dict[str, str]:
     return rendered
 
 
-def hook_deletions(context: dict[str, Any]) -> set[str]:
+def _hook_namespace(context: dict[str, Any]) -> dict[str, Any]:
     """Render and execute the post-gen hook without running its main block."""
     rendered = make_env().from_string(HOOK_PATH.read_text(encoding="utf-8")).render(
         cookiecutter=context
     )
     namespace: dict[str, Any] = {"__name__": "post_gen_project_for_test"}
     exec(compile(rendered, str(HOOK_PATH), "exec"), namespace)
+    return namespace
+
+
+def hook_deletions(context: dict[str, Any]) -> set[str]:
+    namespace = _hook_namespace(context)
     return {path for path in namespace["__TO_DELETE_FILES"] if path}
+
+
+def hook_renames(context: dict[str, Any]) -> dict[str, str]:
+    namespace = _hook_namespace(context)
+    return dict(namespace["__TO_RENAME_FILES"])
 
 
 def final_tree_paths(context: dict[str, Any]) -> set[str]:
     deleted = hook_deletions(context)
+    renames = hook_renames(context)
     paths = set()
     for path in render_paths(context):
         if any(path == d or path.startswith(d + "/") for d in deleted):
             continue
-        paths.add(path)
+        paths.add(renames.get(path, path))
     return paths
 
 
@@ -256,7 +298,7 @@ def hygiene_violations(text: str, *, check_jinja_markers: bool = True) -> list[s
         if line != line.rstrip(" \t"):
             problems.append(f"line {lineno}: trailing whitespace")
 
-    if check_jinja_markers and re.search(r"\{\{|\{%|\{#", text):
+    if check_jinja_markers and re.search(r"(?<!\$)\{\{|\{%|\{#", text):
         problems.append("leftover Jinja markers")
     return problems
 
@@ -284,21 +326,44 @@ def parse_jsonc(text: str) -> Any:
 
 
 # Representative profiles used for end-to-end generation and snapshots.
+_SCRIPT_SWITCHES: dict[str, Any] = {
+    "install_as_package": False,
+    "use_inproject_venv": False,
+    "include_sphinx": True,
+    "include_jupyter_in_doc": True,
+    "include_pytest": False,
+    "include_git_cliff": True,
+    "enable_pre_commit": True,
+    "enforce_conventional_commits": True,
+    "require_private_repo": True,
+}
+
 PROFILES: dict[str, dict[str, Any]] = {
     "defaults": {},
-    "everything_on": {key: True for key in boolean_keys()},
-    "everything_off": {key: False for key in boolean_keys()},
-    "docs_ci_script": {
-        "install_as_package": False,
-        "use_inproject_venv": False,
-        "include_sphinx": True,
-        "include_jupyter_in_doc": True,
-        "include_pytest": False,
-        "include_git_cliff": True,
-        "enable_pre_commit": True,
-        "enforce_conventional_commits": True,
-        "setup_ci": True,
-        "require_private_repo": True,
+    "everything_on": {
+        **{key: True for key in boolean_keys()},
+        "package_manager": "poetry",
+        "ci_provider": "cnb",
+    },
+    "uv_github_everything_on": {
+        **{key: True for key in boolean_keys()},
+        "package_manager": "uv",
+        "ci_provider": "github",
+    },
+    "everything_off": {
+        **{key: False for key in boolean_keys()},
+        "package_manager": "uv",
+        "ci_provider": "none",
+    },
+    "poetry_github_script": {
+        **_SCRIPT_SWITCHES,
+        "package_manager": "poetry",
+        "ci_provider": "github",
+    },
+    "uv_cnb_script": {
+        **_SCRIPT_SWITCHES,
+        "package_manager": "uv",
+        "ci_provider": "cnb",
     },
 }
 

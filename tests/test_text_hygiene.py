@@ -8,12 +8,12 @@ COPY_ONLY = helpers.copy_only_relpaths()
 PARSEABLE_SUFFIXES = (".toml", ".yml", ".yaml", ".json", ".py")
 
 
-def _enabled(combo: dict[str, bool]) -> str:
-    return ",".join(key for key, value in combo.items() if value) or "<none>"
+def _enabled(combo: dict[str, object]) -> str:
+    return ",".join(f"{key}={value}" for key, value in combo.items()) or "<none>"
 
 
 def test_every_template_file_has_dependency_combinations() -> None:
-    deps = helpers.file_boolean_dependencies()
+    deps = helpers.file_switch_dependencies()
     covered = {relpath for relpath, _ in helpers.file_dependency_combinations()}
     assert covered == set(deps)
     assert set(deps) == helpers.render_paths(helpers.build_context())

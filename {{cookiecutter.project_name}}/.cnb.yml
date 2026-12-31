@@ -1,11 +1,18 @@
-{%- set build_groups = ["dev"] -%}
+{%- set package_manager = cookiecutter.package_manager -%}
+{%- set build_groups = [] -%}
+{%- if package_manager == "poetry" -%}
+{%- set build_groups = build_groups + ["dev"] -%}
+{%- endif -%}
 {%- if cookiecutter.include_pytest -%}
 {%- set build_groups = build_groups + ["testing"] -%}
 {%- endif -%}
 {%- if cookiecutter.include_sphinx -%}
 {%- set build_groups = build_groups + ["docs"] -%}
 {%- endif -%}
-{%- set deploy_groups = ["dev"] -%}
+{%- set deploy_groups = [] -%}
+{%- if package_manager == "poetry" -%}
+{%- set deploy_groups = deploy_groups + ["dev"] -%}
+{%- endif -%}
 {%- if cookiecutter.include_sphinx -%}
 {%- set deploy_groups = deploy_groups + ["docs"] -%}
 {%- endif -%}
@@ -15,55 +22,88 @@ version: '1.0'
 
 build: &build
   docker:
-    image: biggates/poetry:2.5.4-py3.13-slim
+    image: {% if package_manager == "uv" %}ghcr.io/astral-sh/uv:python3.13-bookworm-slim{% else %}biggates/poetry:2.5.4-py3.13-slim{% endif %}
     volumes:
+{%- if package_manager == "uv" %}
+    - /tmp/uv-cache
+{%- else %}
     - /tmp/poetry-cache
+{%- endif %}
     - /workspace/.venv
     - /workspace/.downloaded
     - /workspace/docs/build
   env:
+{%- if package_manager == "uv" %}
+    UV_CACHE_DIR: /tmp/uv-cache
+{%- else %}
     POETRY_CACHE_DIR: /tmp/poetry-cache
+{%- endif %}
   stages:
   - name: 安装依赖项
+{%- if package_manager == "uv" %}
+    script: uv sync{% for group in build_groups %} --group {{ group }}{% endfor %}
+{%- else %}
     script: poetry install --with {{ build_groups | join(",") }}
+{%- endif %}
     env:
+{%- if package_manager == "uv" %}
+      UV_INDEX_EAPHONE_PROTECTED_USERNAME: cnb
+      UV_INDEX_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
+{%- else %}
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
+{%- endif %}
 {%- if cookiecutter.install_as_package %}
   - name: 编译 package
-    script: poetry build --format wheel
+    script: {% if package_manager == "uv" %}uv build --wheel{% else %}poetry build --format wheel{% endif %}
 {%- endif %}
 {%- if cookiecutter.include_pytest %}
   - name: 单元测试
-    script: poetry run pytest
+    script: {% if package_manager == "uv" %}uv run pytest{% else %}poetry run pytest{% endif %}
   - name: 收集测试覆盖率
     type: testing:coverage
 {%- endif %}
 
 .deploy: &deploy
   docker:
-    image: biggates/poetry:2.5.4-py3.13-slim
+    image: {% if package_manager == "uv" %}ghcr.io/astral-sh/uv:python3.13-bookworm-slim{% else %}biggates/poetry:2.5.4-py3.13-slim{% endif %}
   stages:
   - name: 安装依赖项
+{%- if package_manager == "uv" %}
+    script: uv sync{% for group in deploy_groups %} --group {{ group }}{% endfor %}
+{%- else %}
     script: poetry install --with {{ deploy_groups | join(",") }}
+{%- endif %}
     env:
+{%- if package_manager == "uv" %}
+      UV_INDEX_EAPHONE_PROTECTED_USERNAME: cnb
+      UV_INDEX_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
+{%- else %}
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
+{%- endif %}
 {%- if cookiecutter.install_as_package %}
   - name: 编译 package
-    script: poetry build --format wheel
+    script: {% if package_manager == "uv" %}uv build --wheel{% else %}poetry build --format wheel{% endif %}
   - name: 发布制品
+{%- if package_manager == "uv" %}
+    script: uv publish --index eaphone-protected
+    env:
+      UV_PUBLISH_USERNAME: cnb
+      UV_PUBLISH_PASSWORD: $CNB_TOKEN
+{%- else %}
     script: poetry publish --repository eaphone-protected --username cnb --ansi
     env:
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
 {%- endif %}
+{%- endif %}
 {%- if cookiecutter.include_sphinx %}
   - name: 编译文档
-    script: cd docs && poetry run sphinx-build -M html source build
+    script: cd docs && {% if package_manager == "uv" %}uv run{% else %}poetry run{% endif %} sphinx-build -M html source build
 {%- endif %}
   - name: 获取版本号
-    script: poetry version --short
+    script: {% if package_manager == "uv" %}uv version --short{% else %}poetry version --short{% endif %}
     exports:
       stdout: CURRENT_VERSION
   - name: 生成 changelog

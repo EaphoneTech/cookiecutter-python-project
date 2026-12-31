@@ -14,7 +14,7 @@ __TO_DELETE_FILES = [
 {%- if not cookiecutter.include_pytest %}
     "tests",
 {%- endif %}
-{%- if not cookiecutter.use_inproject_venv %}
+{%- if cookiecutter.package_manager != "poetry" or not cookiecutter.use_inproject_venv %}
     "poetry.toml",
 {%- endif %}
 {%- if not cookiecutter.enable_pre_commit %}
@@ -23,12 +23,34 @@ __TO_DELETE_FILES = [
 {%- if not cookiecutter.include_git_cliff %}
     "cliff.toml",
 {%- endif %}
-{%- if not cookiecutter.setup_ci %}
+{%- if cookiecutter.ci_provider != "cnb" %}
     ".cnb.yml",
+{%- endif %}
+{%- if cookiecutter.ci_provider != "github" %}
+    ".github",
+{%- endif %}
+{%- if cookiecutter.package_manager == "poetry" %}
+    "pyproject.uv.toml",
+{%- else %}
+    "pyproject.poetry.toml",
 {%- endif %}
 ]
 
+# 此处由 cookiecutter 传入要重命名的文件 (源路径 -> 目标路径)
+__TO_RENAME_FILES = {
+{%- if cookiecutter.package_manager == "poetry" %}
+    "pyproject.poetry.toml": "pyproject.toml",
+{%- else %}
+    "pyproject.uv.toml": "pyproject.toml",
+{%- endif %}
+}
+
 if __name__ == "__main__":
+    for src, dst in __TO_RENAME_FILES.items():
+        p = Path(src)
+        if p.is_file():
+            print("将要重命名文件: ", p.absolute(), " -> ", dst)
+            p.replace(dst)
     for file in __TO_DELETE_FILES:
         p = Path(file)
         if p.is_file():

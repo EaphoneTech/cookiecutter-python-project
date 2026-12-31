@@ -5,60 +5,56 @@ description = "{{ cookiecutter.project_description }}"
 readme = "README.md"
 requires-python = ">=3.12, <3.15"
 authors = [{ name = "{{ cookiecutter.author_name }}", email = "{{ cookiecutter.author_email }}" }]
-dynamic = ["dependencies"]
+dependencies = [
+    "structlog>=25",
+]
+{%- if cookiecutter.install_as_package %}
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.14.0,<0.15"]
+build-backend = "uv_build"
 
-[tool.poetry]
-{%- if cookiecutter.install_as_package %}
-packages = [{ include = "eaphone" }]
+[tool.uv.build-backend]
+module-name = "eaphone.{{ cookiecutter.project_package }}"
+module-root = ""
 {%- else %}
-package-mode = false
+
+[tool.uv]
+package = false
 {%- endif %}
+{%- if cookiecutter.include_sphinx or cookiecutter.include_pytest %}
 
-[tool.poetry.dependencies]
-structlog = ">=25"
-{%- if cookiecutter.setup_ci %}
-
-[tool.poetry.group.dev]
-optional = true
-
-[tool.poetry.group.dev.dependencies]
-{%- endif %}
+[dependency-groups]
 {%- if cookiecutter.include_sphinx %}
-
-[tool.poetry.group.docs]
-optional = true
-
-[tool.poetry.group.docs.dependencies]
+docs = [
 {%- if cookiecutter.include_jupyter_in_doc %}
-myst-nb = ">=1.4"
+    "myst-nb>=1.4",
 {%- endif %}
-sphinx_rtd_theme = ">=3"
-sphinx-last-updated-by-git = "*"
-sphinx = ">=9"
+    "sphinx-rtd-theme>=3",
+    "sphinx-last-updated-by-git",
+    "sphinx>=9",
+]
 {%- endif %}
 {%- if cookiecutter.include_pytest %}
+{%- if cookiecutter.include_sphinx %}
 
-[tool.poetry.group.testing]
-optional = true
-
-[tool.poetry.group.testing.dependencies]
-pytest = ">=9"
-pytest-cov = ">=7"
+{%- endif %}
+testing = [
+    "pytest>=9",
+    "pytest-cov>=7",
+]
+{%- endif %}
 {%- endif %}
 
-[[tool.poetry.source]]
+[[tool.uv.index]]
 name = "aliyun-mirror"
 url = "https://mirrors.aliyun.com/pypi/simple/"
-priority = "primary"
+default = true
 
-[[tool.poetry.source]]
+[[tool.uv.index]]
 name = "eaphone-protected"
 url = "https://pypi.cnb.cool/xinxiangsui/python-projects/pypi-protected/-/packages/simple"
-priority = "supplemental"
+publish-url = "https://pypi.cnb.cool/xinxiangsui/python-projects/pypi-protected/-/packages/simple"
 
 [tool.ruff.lint]
 ignore = ["F821", "E501"]
