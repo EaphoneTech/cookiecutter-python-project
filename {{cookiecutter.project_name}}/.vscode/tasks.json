@@ -1,9 +1,15 @@
+{%- set task_separator = "" -%}
+{%- if cookiecutter.include_pytest -%}
+{%- if cookiecutter.include_git_cliff -%}
+{%- set task_separator = "," -%}
+{%- endif -%}
+{%- endif -%}
 {
     // See https://go.microsoft.com/fwlink/?LinkId=733558
     // for the documentation about the tasks.json format
     "version": "2.0.0",
     "tasks": [
-        {% if cookiecutter.include_pytest -%}
+{%- if cookiecutter.include_pytest %}
         {
             "label": "Coverage with pytest",
             "type": "process",
@@ -23,9 +29,9 @@
                 "clear": true
             },
             "problemMatcher": []
-        },
-        {% endif %}
-        {% if cookiecutter.include_git_cliff -%}
+        }{{ task_separator }}
+{%- endif %}
+{%- if cookiecutter.include_git_cliff %}
         {
             "label": "git cliff",
             "type": "shell",
@@ -40,6 +46,6 @@
             },
             "problemMatcher": []
         }
-        {% endif %}
+{%- endif %}
     ]
 }

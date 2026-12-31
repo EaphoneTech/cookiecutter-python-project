@@ -17,7 +17,6 @@ body = """
 {% else %}\
     ## [unreleased]
 {% endif %}\
-
 {% for group, commits in commits | group_by(attribute="group") %}
     ### {{ group }}
     {% for commit in commits %}
@@ -76,7 +75,6 @@ ignore_tags = ""
 topo_order = false
 # sort the commits inside sections by oldest/newest order
 sort_commits = "newest"
-
 
 # link parsers for
 commit_preprocessors = [

@@ -18,6 +18,7 @@
     "_copy_without_render": [
         "cliff.toml"
     ],
+    "_new_lines": "\n",
     "__prompts__": {
         "project_package": "项目的包名 (在引用关系中会附加在 eaphone. 之后)",
         "project_full_package": "项目的完整名称 (用于 pypi)",

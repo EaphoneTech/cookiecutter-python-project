@@ -14,13 +14,11 @@
 # import sys
 # sys.path.insert(0, os.path.abspath('.'))
 
-
 # -- Project information -----------------------------------------------------
 
 project = "{{ cookiecutter.project_name }}"
 copyright = u"2025, 广州易风通讯科技股份有限公司"
 author = "{{ cookiecutter.author_name }}"
-
 
 # -- General configuration ---------------------------------------------------
 
@@ -28,9 +26,9 @@ author = "{{ cookiecutter.author_name }}"
 # extensions coming with Sphinx (named 'sphinx.ext.*') or your custom
 # ones.
 extensions = [
-    {% if cookiecutter.include_jupyter_in_doc -%}
+{%- if cookiecutter.include_jupyter_in_doc %}
     "myst_nb",
-    {%- endif %}
+{%- endif %}
     "sphinx.ext.autodoc",
     "sphinx.ext.napoleon",
     "sphinx_rtd_theme",
@@ -68,14 +66,14 @@ html_theme = "sphinx_rtd_theme"
 # so a file named "default.css" will overwrite the builtin "default.css".
 html_static_path = ["_static"]
 
-# If this is not None, a ‘Last updated on:’ timestamp is inserted at every page bottom,
+# If this is not None, a 'Last updated on:' timestamp is inserted at every page bottom,
 # using the given strftime() format. The empty string is equivalent to '%b %d, %Y' (or a locale-dependent equivalent).
 html_last_updated_fmt = "(本页) %Y-%m-%d %H:%M:%S"
 
-# If true, the reST sources are included in the HTML build as `_sources/name`. The default is True.
+# If true, the reST sources are included in the HTML build as _sources/name. The default is True.
 html_copy_source = False
 
-# If true (and `html_copy_source` is true as well), links to the reST sources will be added to the sidebar. The default is True.
+# If true (and html_copy_source is true as well), links to the reST sources will be added to the sidebar. The default is True.
 html_show_sourcelink = False
 
 html_theme_options = {

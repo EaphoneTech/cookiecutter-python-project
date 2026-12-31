@@ -1,3 +1,14 @@
+{%- set build_groups = ["dev"] -%}
+{%- if cookiecutter.include_pytest -%}
+{%- set build_groups = build_groups + ["testing"] -%}
+{%- endif -%}
+{%- if cookiecutter.include_sphinx -%}
+{%- set build_groups = build_groups + ["docs"] -%}
+{%- endif -%}
+{%- set deploy_groups = ["dev"] -%}
+{%- if cookiecutter.include_sphinx -%}
+{%- set deploy_groups = deploy_groups + ["docs"] -%}
+{%- endif -%}
 # yaml-language-server: $schema=https://docs.cnb.cool/conf-schema-zh.json
 
 version: '1.0'
@@ -14,31 +25,31 @@ build: &build
     POETRY_CACHE_DIR: /tmp/poetry-cache
   stages:
   - name: 安装依赖项
-    script: poetry install --with dev{% if cookiecutter.include_pytest %},testing{% endif %}{% if cookiecutter.include_sphinx %},docs{% endif %}
+    script: poetry install --with {{ build_groups | join(",") }}
     env:
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
-{% if cookiecutter.install_as_package %}
+{%- if cookiecutter.install_as_package %}
   - name: 编译 package
     script: poetry build --format wheel
-{% endif %}
-{% if cookiecutter.include_pytest %}
+{%- endif %}
+{%- if cookiecutter.include_pytest %}
   - name: 单元测试
     script: poetry run pytest
   - name: 收集测试覆盖率
     type: testing:coverage
-{% endif %}
+{%- endif %}
 
 .deploy: &deploy
   docker:
     image: biggates/poetry:2.5.4-py3.13-slim
   stages:
   - name: 安装依赖项
-    script: poetry install --with dev{% if cookiecutter.include_sphinx %},docs{% endif %}
+    script: poetry install --with {{ deploy_groups | join(",") }}
     env:
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
-{% if cookiecutter.install_as_package %}
+{%- if cookiecutter.install_as_package %}
   - name: 编译 package
     script: poetry build --format wheel
   - name: 发布制品
@@ -46,11 +57,11 @@ build: &build
     env:
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
       POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
-{% endif %}
-{% if cookiecutter.include_sphinx %}
+{%- endif %}
+{%- if cookiecutter.include_sphinx %}
   - name: 编译文档
     script: cd docs && poetry run sphinx-build -M html source build
-{% endif %}
+{%- endif %}
   - name: 获取版本号
     script: poetry version --short
     exports:

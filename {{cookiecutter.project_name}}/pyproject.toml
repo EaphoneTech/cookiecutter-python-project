@@ -12,42 +12,43 @@ requires = ["poetry-core"]
 build-backend = "poetry.core.masonry.api"
 
 [tool.poetry]
-{% if cookiecutter.install_as_package -%}
+{%- if cookiecutter.install_as_package %}
 packages = [{ include = "eaphone" }]
-{% else -%}
+{%- else %}
 package-mode = false
-{% endif -%}
+{%- endif %}
 
 [tool.poetry.dependencies]
 structlog = ">=25"
+{%- if cookiecutter.setup_ci %}
 
-{% if cookiecutter.setup_ci -%}
 [tool.poetry.group.dev]
 optional = true
 
 [tool.poetry.group.dev.dependencies]
-{% endif -%}
+{%- endif %}
+{%- if cookiecutter.include_sphinx %}
 
-{% if cookiecutter.include_sphinx %}
 [tool.poetry.group.docs]
 optional = true
 
 [tool.poetry.group.docs.dependencies]
-{% if cookiecutter.include_jupyter_in_doc %}
+{%- if cookiecutter.include_jupyter_in_doc %}
 myst-nb = ">=1.4"
-{% endif %}
+{%- endif %}
 sphinx_rtd_theme = ">=3"
 sphinx-last-updated-by-git = "*"
 sphinx = ">=9"
-{% endif %}
-{% if cookiecutter.include_pytest %}
+{%- endif %}
+{%- if cookiecutter.include_pytest %}
+
 [tool.poetry.group.testing]
 optional = true
 
 [tool.poetry.group.testing.dependencies]
 pytest = ">=9"
 pytest-cov = ">=7"
-{% endif %}
+{%- endif %}
 
 [[tool.poetry.source]]
 name = "aliyun-mirror"
@@ -75,8 +76,8 @@ select = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["eaphone"]
+{%- if cookiecutter.include_pytest %}
 
-{% if cookiecutter.include_pytest -%}
 [tool.pytest.ini_options]
 addopts = "-ra --cov=eaphone.{{ cookiecutter.project_package }} --cov-report=xml --cov-report=html:htmlcov --cov-report=term --junitxml=reports/test-result.xml"
-{% endif -%}
+{%- endif %}
