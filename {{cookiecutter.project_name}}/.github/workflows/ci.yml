@@ -30,15 +30,17 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 {%- if package_manager == "poetry" %}
       - name: 安装 Poetry
-        run: pip install poetry==2.5.4
+        uses: snok/install-poetry@v1
+        with:
+          version: 2.5.4
 {%- else %}
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 {%- endif %}
@@ -71,15 +73,17 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
 {%- if package_manager == "poetry" %}
       - name: 安装 Poetry
-        run: pip install poetry==2.5.4
+        uses: snok/install-poetry@v1
+        with:
+          version: 2.5.4
 {%- else %}
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
 {%- endif %}
