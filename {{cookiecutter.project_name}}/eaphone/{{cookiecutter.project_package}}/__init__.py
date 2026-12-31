@@ -1,3 +1,3 @@
-from loguru import logger
+import structlog
 
-logger.disable("eaphone.{{ cookiecutter.project_package }}")
+logger = structlog.get_logger(__name__)

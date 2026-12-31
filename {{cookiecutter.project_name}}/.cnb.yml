@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=https://docs.cnb.cool/conf-schema-zh.json
+
+version: '1.0'
+
+build: &build
+  docker:
+    image: biggates/poetry:2.5.4-py3.13-slim
+    volumes:
+    - /tmp/poetry-cache
+    - /workspace/.venv
+    - /workspace/.downloaded
+    - /workspace/docs/build
+  env:
+    POETRY_CACHE_DIR: /tmp/poetry-cache
+  stages:
+  - name: 安装依赖项
+    script: poetry install --with dev{% if cookiecutter.include_pytest %},testing{% endif %}{% if cookiecutter.include_sphinx %},docs{% endif %}
+    env:
+      POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
+      POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
+{% if cookiecutter.install_as_package %}
+  - name: 编译 package
+    script: poetry build --format wheel
+{% endif %}
+{% if cookiecutter.include_pytest %}
+  - name: 单元测试
+    script: poetry run pytest
+  - name: 收集测试覆盖率
+    type: testing:coverage
+{% endif %}
+
+.deploy: &deploy
+  docker:
+    image: biggates/poetry:2.5.4-py3.13-slim
+  stages:
+  - name: 安装依赖项
+    script: poetry install --with dev{% if cookiecutter.include_sphinx %},docs{% endif %}
+    env:
+      POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
+      POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
+{% if cookiecutter.install_as_package %}
+  - name: 编译 package
+    script: poetry build --format wheel
+  - name: 发布制品
+    script: poetry publish --repository eaphone-protected --username cnb --ansi
+    env:
+      POETRY_HTTP_BASIC_EAPHONE_PROTECTED_USERNAME: cnb
+      POETRY_HTTP_BASIC_EAPHONE_PROTECTED_PASSWORD: $CNB_TOKEN
+{% endif %}
+{% if cookiecutter.include_sphinx %}
+  - name: 编译文档
+    script: cd docs && poetry run sphinx-build -M html source build
+{% endif %}
+  - name: 获取版本号
+    script: poetry version --short
+    exports:
+      stdout: CURRENT_VERSION
+  - name: 生成 changelog
+    image: cnbcool/changelog
+    exports:
+      latestChangeLog: LATEST_CHANGE_LOG
+  - name: 发布 release
+    type: git:release
+    options:
+      underlying: true
+      preRelease: true
+      title: ${CURRENT_VERSION}
+      description: ${LATEST_CHANGE_LOG}
+
+develop:
+  push:
+  - *build
+
+build/*:
+  tag_push:
+  - *build
+  - *deploy
+
+pull_request:
+  update:
+  - *build
+  mergeable:
+  - *build
+  merged:
+  - *build

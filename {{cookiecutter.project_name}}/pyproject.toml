@@ -3,7 +3,7 @@ name = "{{ cookiecutter.project_full_package }}"
 version = "0.0.1"
 description = "{{ cookiecutter.project_description }}"
 readme = "README.md"
-requires-python = ">=3.10, <3.14"
+requires-python = ">=3.12, <3.15"
 authors = [{ name = "{{ cookiecutter.author_name }}", email = "{{ cookiecutter.author_email }}" }]
 dynamic = ["dependencies"]
 
@@ -19,36 +19,35 @@ package-mode = false
 {% endif -%}
 
 [tool.poetry.dependencies]
-python = ">=3.10,<3.14"
-loguru = "^0.7"
+structlog = ">=25"
 
 {% if cookiecutter.setup_ci -%}
-[tool.poetry.group.ci]
+[tool.poetry.group.dev]
 optional = true
 
-[tool.poetry.group.ci.dependencies]
+[tool.poetry.group.dev.dependencies]
 {% endif -%}
 
-{% if cookiecutter.include_sphinx -%}
+{% if cookiecutter.include_sphinx %}
 [tool.poetry.group.docs]
 optional = true
 
 [tool.poetry.group.docs.dependencies]
-{%- if cookiecutter.include_jupyter_in_doc -%}
-myst-nb = "^1.2"
-{%- endif %}
+{% if cookiecutter.include_jupyter_in_doc %}
+myst-nb = ">=1.4"
+{% endif %}
 sphinx_rtd_theme = ">=3"
-sphinx-last-updated-by-git = "^0.3"
-sphinx = ">=8.2"
-{%- endif %}
-{%- if cookiecutter.include_pytest -%}
+sphinx-last-updated-by-git = "*"
+sphinx = ">=9"
+{% endif %}
+{% if cookiecutter.include_pytest %}
 [tool.poetry.group.testing]
 optional = true
 
 [tool.poetry.group.testing.dependencies]
-pytest = "^8"
-pytest-cov = "^5"
-{%- endif %}
+pytest = ">=9"
+pytest-cov = ">=7"
+{% endif %}
 
 [[tool.poetry.source]]
 name = "aliyun-mirror"
@@ -57,7 +56,7 @@ priority = "primary"
 
 [[tool.poetry.source]]
 name = "eaphone-protected"
-url = "https://biggates-pypi.pkg.coding.net/python-projects/protected/simple/"
+url = "https://pypi.cnb.cool/xinxiangsui/python-projects/pypi-protected/-/packages/simple"
 priority = "supplemental"
 
 [tool.ruff.lint]
